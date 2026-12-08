@@ -1,3 +1,6 @@
 central
 central.exe
+gerador
+gerador.exe
 *.o
+dados_ficticios.txt

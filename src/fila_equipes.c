@@ -3,54 +3,57 @@
 #include <string.h>
 #include "fila_equipes.h"
 
-//inicia a fila de equipes vazia
-void fila_iniciar(FilaEquipes *fila){
+// Inicia a fila de equipes vazia
+void fila_iniciar(FilaEquipes *fila) {
     fila->inicio = NULL;
     fila->fim = NULL;
     fila->quantidade = 0;
 }
 
-//retorna 1 se a fila estiver vazia ou zero se a fila tiver equipe
-int fila_vazia(FilaEquipes *fila){
-    if(fila->quantidade == 0){
+// Retorna 1 se a fila estiver vazia ou 0 se tiver equipe
+int fila_vazia(const FilaEquipes *fila) {
+    if (fila == NULL || fila->quantidade == 0) {
         return 1;
-    }else{
-        return 0;
     }
+    return 0;
 }
 
-NodoEquipe *criar_nodo_equipe(const char *nome, TipoEquipe tipo){
-    Equipe *eq = (Equipe*)malloc(sizeof(Equipe));
-    if(eq == NULL){
+// Aloca 1 Equipe e 1 NodoEquipe uma única vez no cadastro
+NodoEquipe *criar_nodo_equipe(const char *nome, TipoEquipe tipo) {
+    Equipe *eq = malloc(sizeof(Equipe));
+    if (eq == NULL) {
         return NULL;
     }
-    strncpy(eq->nome, nome, sizeof(eq->nome) -  1);
-    eq->nome[sizeof(eq->nome) - 1] = '\0'; //ponto final para o texto
+
+    strncpy(eq->nome, nome, sizeof(eq->nome) - 1);
+    eq->nome[sizeof(eq->nome) - 1] = '\0';
     eq->tipo = tipo;
     eq->status = EQUIPE_DISPONIVEL;
     eq->chamado_atual = NULL;
 
     NodoEquipe *nodo = malloc(sizeof(NodoEquipe));
-    if(nodo == NULL){
+    if (nodo == NULL) {
         free(eq);
         return NULL;
     }
+
     nodo->equipe = eq;
+    nodo->nodo_chamado = NULL;
     nodo->prox = NULL;
     return nodo;
 }
 
-//FUNÇÃO PARA COLOCAR UM NÓ NO FIM DA FILA
-void fila_enqueue_nodo(FilaEquipes *fila, NodoEquipe *nodo){
-    if(nodo == NULL)return;
-    //se o nodo vai para o fim da fila, ninguém vem depois dele
+// Coloca um nó já existente no FIM da fila em O(1) (reaproveitamento de nó)
+void fila_enqueue_nodo(FilaEquipes *fila, NodoEquipe *nodo) {
+    if (fila == NULL || nodo == NULL) {
+        return;
+    }
+
     nodo->prox = NULL;
 
-    //se a fila estiver vazia, ele vai ser o primeiro
-    if(fila_vazia(fila)){
+    if (fila_vazia(fila)) {
         fila->inicio = nodo;
-    }else{
-        //o último nodo agora aponta para o novo novo
+    } else {
         fila->fim->prox = nodo;
     }
 
@@ -58,29 +61,36 @@ void fila_enqueue_nodo(FilaEquipes *fila, NodoEquipe *nodo){
     fila->quantidade++;
 }
 
-//FUNÇÃO PARA TIRAR O NÓ DA FRENTE E DEVOLVE ELE
-NodoEquipe *fila_dequeue_nodo(FilaEquipes *fila){
-    if(fila_vazia(fila))return NULL;
+// Tira o nó da FRENTE da fila em O(1) e o devolve sem free (reaproveitamento de nó)
+NodoEquipe *fila_dequeue_nodo(FilaEquipes *fila) {
+    if (fila_vazia(fila)) {
+        return NULL;
+    }
 
     NodoEquipe *removido = fila->inicio;
     fila->inicio = removido->prox;
 
-    //se no inicio da fila não tem nenhuma equipe, no final também não tem ninguém
-    if(fila->inicio == NULL)fila->fim = NULL;
+    if (fila->inicio == NULL) {
+        fila->fim = NULL;
+    }
 
-    //solta o nó removido da fila antiga
     removido->prox = NULL;
-
     fila->quantidade--;
 
     return removido;
 }
 
-void fila_liberar(FilaEquipes *fila){
-    while(!fila_vazia(fila)){
+void fila_liberar(FilaEquipes *fila) {
+    if (fila == NULL) {
+        return;
+    }
+    while (!fila_vazia(fila)) {
         NodoEquipe *atual = fila_dequeue_nodo(fila);
+        if (atual->nodo_chamado != NULL) {
+            free(atual->nodo_chamado->chamado);
+            free(atual->nodo_chamado);
+        }
         free(atual->equipe);
         free(atual);
     }
 }
-
