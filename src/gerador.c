@@ -63,10 +63,25 @@ static unsigned int proximo_rand(void) {
 }
 
 int main(int argc, char *argv[]) {
-    int qtd_inst = (argc > 1) ? atoi(argv[1]) : 10000;
-    int qtd_equipes = (argc > 2) ? atoi(argv[2]) : 12;
-    int qtd_chamados = (argc > 3) ? atoi(argv[3]) : 60;
-    const char *caminho_saida = (argc > 4) ? argv[4] : "dados_ficticios.txt";
+    int qtd_inst = 10000;
+    if (argc > 1) {
+        qtd_inst = atoi(argv[1]);
+    }
+
+    int qtd_equipes = 12;
+    if (argc > 2) {
+        qtd_equipes = atoi(argv[2]);
+    }
+
+    int qtd_chamados = 60;
+    if (argc > 3) {
+        qtd_chamados = atoi(argv[3]);
+    }
+
+    const char *caminho_saida = "dados_ficticios.txt";
+    if (argc > 4) {
+        caminho_saida = argv[4];
+    }
 
     if (qtd_inst <= 0 || qtd_equipes <= 0 || qtd_chamados < 0) {
         fprintf(stderr, "Uso: %s [qtd_instalacoes > 0] [qtd_equipes > 0] [qtd_chamados >= 0] [arquivo]\n", argv[0]);
@@ -127,12 +142,22 @@ int main(int argc, char *argv[]) {
     fprintf(arq, "\n# Equipes de campo ficticias\n");
     for (int e = 1; e <= qtd_equipes; e++) {
         // Aproximadamente 1/3 Linha Viva (0) e 2/3 Rede (1)
-        int tipo_eq = (e % 3 == 1) ? 0 : 1;
+        int tipo_eq;
+        if (e % 3 == 1) {
+            tipo_eq = 0;
+        } else {
+            tipo_eq = 1;
+        }
         fprintf(arq, "EQUIPE;%d;Equipe %02d\n", tipo_eq, e);
     }
 
     fprintf(arq, "\n# Simulacao de chamados e operacoes durante o temporal\n");
-    int limite_amostra = (qtd_chamados < qtd_inst) ? qtd_chamados : qtd_inst;
+    int limite_amostra;
+    if (qtd_chamados < qtd_inst) {
+        limite_amostra = qtd_chamados;
+    } else {
+        limite_amostra = qtd_inst;
+    }
     for (int c = 0; c < limite_amostra; c++) {
         int uc_escolhida = ucs[c];
         int tipo_ch = (int)(proximo_rand() % 4);
@@ -150,7 +175,12 @@ int main(int argc, char *argv[]) {
     }
 
     // Despacha uma rodada inicial de equipes, encerra algumas e despacha novamente
-    int rodadas_despacho = (qtd_equipes < limite_amostra) ? qtd_equipes : limite_amostra;
+    int rodadas_despacho;
+    if (qtd_equipes < limite_amostra) {
+        rodadas_despacho = qtd_equipes;
+    } else {
+        rodadas_despacho = limite_amostra;
+    }
     for (int d = 0; d < rodadas_despacho; d++) {
         fprintf(arq, "DESPACHAR\n");
     }

@@ -6,11 +6,19 @@
 // -------------------- Funções internas de balanceamento AVL --------------------
 
 static int altura_no(const NodoAVL *no) {
-    return (no != NULL) ? no->altura : 0;
+    if (no != NULL) {
+        return no->altura;
+    } else {
+        return 0;
+    }
 }
 
 static int maior_int(int a, int b) {
-    return (a > b) ? a : b;
+    if (a > b) {
+        return a;
+    } else {
+        return b;
+    }
 }
 
 static void atualizar_altura(NodoAVL *no) {
@@ -172,7 +180,12 @@ static NodoAVL *remover_avl_rec(NodoAVL *raiz, int uc, int *resultado) {
 
         // Caso 1: folha ou apenas 1 filho
         if (raiz->esq == NULL || raiz->dir == NULL) {
-            NodoAVL *substituto = (raiz->esq != NULL) ? raiz->esq : raiz->dir;
+            NodoAVL *substituto;
+            if (raiz->esq != NULL) {
+                substituto = raiz->esq;
+            } else {
+                substituto = raiz->dir;
+            }
             free(raiz->inst);
             free(raiz);
             return substituto;
@@ -312,7 +325,12 @@ static int contar_sem_energia_rec(const NodoAVL *no) {
     if (no == NULL) {
         return 0;
     }
-    int atual = (no->inst->status == INST_SEM_ENERGIA) ? 1 : 0;
+    int atual;
+    if (no->inst->status == INST_SEM_ENERGIA) {
+        atual = 1;
+    } else {
+        atual = 0;
+    }
     return atual + contar_sem_energia_rec(no->esq) + contar_sem_energia_rec(no->dir);
 }
 
@@ -351,5 +369,9 @@ int instalacoes_listar_por_tipo(const RegistroInstalacoes *reg, TipoInstalacao t
 }
 
 int instalacoes_altura(const RegistroInstalacoes *reg) {
-    return (reg != NULL) ? altura_no(reg->raiz) : 0;
+    if (reg != NULL) {
+        return altura_no(reg->raiz);
+    } else {
+        return 0;
+    }
 }

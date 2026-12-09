@@ -79,7 +79,12 @@ void exibir_chamado_resumo(const Chamado *ch) {
     if (ch == NULL) {
         return;
     }
-    const char *equipe = (ch->nome_equipe[0] != '\0') ? ch->nome_equipe : "(nenhuma)";
+    const char *equipe;
+    if (ch->nome_equipe[0] != '\0') {
+        equipe = ch->nome_equipe;
+    } else {
+        equipe = "(nenhuma)";
+    }
     printf("  [#%ld] UC: %-8d | Tipo: %-25s | Urgencia: %-21s | Status: %-14s | Equipe: %s\n",
            ch->ordem_chegada,
            ch->uc,

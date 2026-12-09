@@ -99,7 +99,11 @@ int equipes_cadastrar(GerenciadorEquipes *g, const char *nome, TipoEquipe tipo) 
 }
 
 static FilaEquipes *obter_fila_por_tipo(GerenciadorEquipes *g, TipoEquipe tipo) {
-    return (tipo == EQUIPE_LINHA_VIVA) ? &g->disponiveis_linha_viva : &g->disponiveis_rede;
+    if (tipo == EQUIPE_LINHA_VIVA) {
+        return &g->disponiveis_linha_viva;
+    } else {
+        return &g->disponiveis_rede;
+    }
 }
 
 // Vincula o NodoEquipe* e o NodoChamado* já existentes e insere a equipe na lista em_atendimento (zero malloc!)
@@ -157,7 +161,12 @@ int equipes_despachar_proximo(GerenciadorEquipes *g, CentralChamados *central) {
            tipo_equipe_str(tipo_ideal));
 
     // Verifica se o outro tipo de equipe está ocioso e se há chamado compatível na fila
-    TipoEquipe tipo_alternativo = (tipo_ideal == EQUIPE_LINHA_VIVA) ? EQUIPE_REDE : EQUIPE_LINHA_VIVA;
+    TipoEquipe tipo_alternativo;
+    if (tipo_ideal == EQUIPE_LINHA_VIVA) {
+        tipo_alternativo = EQUIPE_REDE;
+    } else {
+        tipo_alternativo = EQUIPE_LINHA_VIVA;
+    }
     FilaEquipes *fila_alternativa = obter_fila_por_tipo(g, tipo_alternativo);
 
     if (!fila_vazia(fila_alternativa)) {
