@@ -3,6 +3,7 @@
 #include <string.h>
 #include "despacho.h"
 
+// Inicializa as duas filas FIFO de disponíveis e a lista encadeada de atendimento
 void equipes_iniciar(GerenciadorEquipes *g) {
     if (g == NULL) {
         return;
@@ -14,6 +15,7 @@ void equipes_iniciar(GerenciadorEquipes *g) {
     g->total_equipes = 0;
 }
 
+// Libera todas as equipes disponíveis e em atendimento (incluindo chamados ativos)
 void equipes_liberar(GerenciadorEquipes *g) {
     if (g == NULL) {
         return;
@@ -22,7 +24,6 @@ void equipes_liberar(GerenciadorEquipes *g) {
     fila_liberar(&g->disponiveis_linha_viva);
     fila_liberar(&g->disponiveis_rede);
 
-    // Libera também equipes (e seus chamados ativos) que estivessem em campo ao encerrar o sistema
     NodoEquipe *atual = g->em_atendimento;
     while (atual != NULL) {
         NodoEquipe *prox = atual->prox;
@@ -49,6 +50,7 @@ static const Equipe *buscar_na_fila(const FilaEquipes *fila, const char *nome) {
     return NULL;
 }
 
+// Busca uma equipe pelo nome nas filas de disponíveis e na lista em campo
 const Equipe *equipes_buscar_por_nome(const GerenciadorEquipes *g, const char *nome) {
     if (g == NULL || nome == NULL) {
         return NULL;
@@ -73,12 +75,12 @@ const Equipe *equipes_buscar_por_nome(const GerenciadorEquipes *g, const char *n
     return NULL;
 }
 
+// Cadastra uma nova equipe garantindo unicidade do nome
 int equipes_cadastrar(GerenciadorEquipes *g, const char *nome, TipoEquipe tipo) {
     if (g == NULL || nome == NULL || nome[0] == '\0') {
         return -1;
     }
 
-    // Regra (pág. 2): o nome da equipe é único
     if (equipes_buscar_por_nome(g, nome) != NULL) {
         return 0;
     }
@@ -106,7 +108,7 @@ static FilaEquipes *obter_fila_por_tipo(GerenciadorEquipes *g, TipoEquipe tipo) 
     }
 }
 
-// Vincula o NodoEquipe* e o NodoChamado* já existentes e insere a equipe na lista em_atendimento (zero malloc!)
+// Associa os nós de equipe e chamado e insere o NodoEquipe* na lista em_atendimento
 static void vincular_e_enviar_a_campo(GerenciadorEquipes *g, NodoEquipe *nodo_eq, NodoChamado *nodo_ch) {
     Chamado *ch = nodo_ch->chamado;
     Equipe *eq = nodo_eq->equipe;
@@ -120,12 +122,12 @@ static void vincular_e_enviar_a_campo(GerenciadorEquipes *g, NodoEquipe *nodo_eq
 
     nodo_eq->nodo_chamado = nodo_ch;
 
-    // Insere o MESMO NodoEquipe* no início da lista simplesmente encadeada de atendimento em O(1)
     nodo_eq->prox = g->em_atendimento;
     g->em_atendimento = nodo_eq;
     g->qtd_em_atendimento++;
 }
 
+// Despacha a equipe disponível há mais tempo para o chamado mais urgente compatível
 int equipes_despachar_proximo(GerenciadorEquipes *g, CentralChamados *central) {
     if (g == NULL || central == NULL || central_vazia(central)) {
         printf("\n[Despacho] Nao ha chamados pendentes na Central no momento.\n");
@@ -136,7 +138,6 @@ int equipes_despachar_proximo(GerenciadorEquipes *g, CentralChamados *central) {
     TipoEquipe tipo_ideal = equipe_adequada_para_chamado(topo->tipo);
     FilaEquipes *fila_ideal = obter_fila_por_tipo(g, tipo_ideal);
 
-    // Caso 1: há equipe disponível do tipo exigido pelo chamado mais urgente do topo
     if (!fila_vazia(fila_ideal)) {
         NodoChamado *nodo_ch = central_extrair_proximo(central);
         NodoEquipe *nodo_eq = fila_dequeue_nodo(fila_ideal);
@@ -152,7 +153,6 @@ int equipes_despachar_proximo(GerenciadorEquipes *g, CentralChamados *central) {
         return 1;
     }
 
-    // Caso 2: falta equipe para o chamado do topo -> sistema NÃO trava!
     printf("\n[Aviso de Falta de Equipe] O chamado mais urgente (#%ld | UC %d | %s) exige equipe '%s', "
            "mas nao ha nenhuma disponivel.\n",
            topo->ordem_chegada,
@@ -160,7 +160,6 @@ int equipes_despachar_proximo(GerenciadorEquipes *g, CentralChamados *central) {
            tipo_chamado_str(topo->tipo),
            tipo_equipe_str(tipo_ideal));
 
-    // Verifica se o outro tipo de equipe está ocioso e se há chamado compatível na fila
     TipoEquipe tipo_alternativo;
     if (tipo_ideal == EQUIPE_LINHA_VIVA) {
         tipo_alternativo = EQUIPE_REDE;
@@ -190,6 +189,7 @@ int equipes_despachar_proximo(GerenciadorEquipes *g, CentralChamados *central) {
     return -1;
 }
 
+// Encerra o atendimento em campo, devolve o nó da equipe à fila FIFO e move o nó do chamado ao Histórico
 int equipes_encerrar_atendimento(GerenciadorEquipes *g,
                                  RegistroInstalacoes *reg,
                                  Historico *hist,
@@ -207,10 +207,9 @@ int equipes_encerrar_atendimento(GerenciadorEquipes *g,
     }
 
     if (atual == NULL) {
-        return 0; // Equipe não está em atendimento
+        return 0;
     }
 
-    // 1. Retira o NodoEquipe* da lista em_atendimento (apenas ajustando ponteiros, sem free!)
     if (anterior == NULL) {
         g->em_atendimento = atual->prox;
     } else {
@@ -219,7 +218,6 @@ int equipes_encerrar_atendimento(GerenciadorEquipes *g,
     atual->prox = NULL;
     g->qtd_em_atendimento--;
 
-    // 2. Finaliza o chamado e restaura a energia da instalação
     NodoChamado *nodo_ch = atual->nodo_chamado;
     if (nodo_ch != NULL) {
         nodo_ch->chamado->status = CHAMADO_CONCLUIDO;
@@ -229,11 +227,9 @@ int equipes_encerrar_atendimento(GerenciadorEquipes *g,
             inst->status = INST_COM_ENERGIA;
         }
 
-        // Move o MESMO NodoChamado* diretamente para o fim do Histórico!
         historico_inserir_nodo(hist, nodo_ch);
     }
 
-    // 3. Devolve o MESMO NodoEquipe* para o fim da Fila FIFO do seu tipo!
     atual->nodo_chamado = NULL;
     atual->equipe->chamado_atual = NULL;
     atual->equipe->status = EQUIPE_DISPONIVEL;
@@ -244,6 +240,7 @@ int equipes_encerrar_atendimento(GerenciadorEquipes *g,
     return 1;
 }
 
+// Retorna qual equipe está atendendo o chamado de uma instalação específica
 const Equipe *equipes_consultar_por_instalacao(const GerenciadorEquipes *g, int uc) {
     if (g == NULL) {
         return NULL;
@@ -256,6 +253,7 @@ const Equipe *equipes_consultar_por_instalacao(const GerenciadorEquipes *g, int 
     return NULL;
 }
 
+// Exibe os dados de uma equipe e seu chamado atual (se houver)
 void exibir_equipe(const Equipe *eq) {
     if (eq == NULL) {
         return;
@@ -274,6 +272,7 @@ void exibir_equipe(const Equipe *eq) {
     }
 }
 
+// Lista equipes disponíveis respeitando a ordem FIFO de preferência
 void equipes_listar_disponiveis(const GerenciadorEquipes *g) {
     if (g == NULL) {
         return;
@@ -298,6 +297,7 @@ void equipes_listar_disponiveis(const GerenciadorEquipes *g) {
     }
 }
 
+// Lista equipes em atendimento em campo e o chamado atendido por cada uma
 void equipes_listar_em_atendimento(const GerenciadorEquipes *g) {
     if (g == NULL) {
         return;
@@ -312,6 +312,7 @@ void equipes_listar_em_atendimento(const GerenciadorEquipes *g) {
     }
 }
 
+// Lista todas as equipes cadastradas (disponíveis e em atendimento)
 void equipes_listar_todas(const GerenciadorEquipes *g) {
     if (g == NULL) {
         return;

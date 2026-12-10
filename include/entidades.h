@@ -1,7 +1,6 @@
 #ifndef ENTIDADES_H
 #define ENTIDADES_H
 
-// ENUM: cria uma lista fechada de opções de múltipla escolha
 typedef enum {
     INST_RESIDENCIAL,
     INST_COMERCIAL,
@@ -38,7 +37,7 @@ typedef enum {
     CHAMADO_CANCELADO
 } StatusChamado;
 
-// STRUCT: monta uma ficha completa juntando números, textos e enums no mesmo pacote
+// Entidade Unidade Consumidora (Instalação)
 typedef struct {
     int uc;
     char titular[100];
@@ -46,6 +45,7 @@ typedef struct {
     StatusInstalacao status;
 } Instalacao;
 
+// Entidade Chamado de Emergência
 typedef struct {
     int uc;
     TipoChamado tipo;
@@ -55,6 +55,7 @@ typedef struct {
     StatusChamado status;
 } Chamado;
 
+// Entidade Equipe de Campo
 typedef struct {
     char nome[50];
     TipoEquipe tipo;
@@ -62,7 +63,7 @@ typedef struct {
     Chamado *chamado_atual;
 } Equipe;
 
-// Funções auxiliares para converter os enums em texto legível na tela
+// Conversão de enums para texto legível
 const char *tipo_instalacao_str(TipoInstalacao tipo);
 const char *status_instalacao_str(StatusInstalacao status);
 const char *tipo_equipe_str(TipoEquipe tipo);
@@ -71,10 +72,10 @@ const char *tipo_chamado_str(TipoChamado tipo);
 const char *status_chamado_str(StatusChamado status);
 const char *urgencia_chamado_str(int urgencia);
 
-// Regra de negócio: define qual tipo de equipe atende cada tipo de chamado
+// Define qual tipo de equipe atende cada tipo de chamado
 TipoEquipe equipe_adequada_para_chamado(TipoChamado tipo_chamado);
 
-// Regra do enunciado (pág. 4): calcula a faixa de urgência (1, 2 ou 3) na abertura
+// Calcula a faixa de urgência (1, 2 ou 3) na abertura do chamado
 int calcular_urgencia_chamado(TipoChamado tipo_chamado, TipoInstalacao tipo_inst);
 
 #endif

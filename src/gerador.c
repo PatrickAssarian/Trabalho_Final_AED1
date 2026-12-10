@@ -1,19 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <time.h>
 
-/*
- * Gerador de Dados Fictícios — Operação Temporal (AED I)
- *
- * Uso:
- *   ./gerador [qtd_instalacoes] [qtd_equipes] [qtd_chamados] [arquivo_saida]
- *
- * Exemplo padrão (sem argumentos):
- *   ./gerador
- *   -> gera 10000 instalações, 12 equipes e 60 chamados/operações em "dados_ficticios.txt"
- *
- * Todos os nomes e unidades consumidoras são 100% fictícios e sintéticos.
- */
+// Gerador de dados fictícios para testes funcionais e de escala
+// Uso: ./gerador [qtd_instalacoes] [qtd_equipes] [qtd_chamados] [arquivo_saida]
 
 static const char *NOMES_RESIDENCIAIS[] = {
     "Residencia Familia Horizonte",
@@ -50,9 +39,9 @@ static const char *NOMES_ESSENCIAIS[] = {
     "Unidade Saude 24h Ficticia"
 };
 
-// Gerador pseudoaleatório simples de 32 bits (xorshift) para funcionar igual em Windows e Linux
 static unsigned int estado_rng = 20261209u;
 
+// Gerador pseudoaleatório xorshift determinístico
 static unsigned int proximo_rand(void) {
     unsigned int x = estado_rng;
     x ^= x << 13;
@@ -94,8 +83,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    // Cria UCs únicas (a partir de 100000) e embaralha com Fisher-Yates
-    // para testar inserções variadas e rotações simples/duplas na Árvore AVL
+    // Embaralha UCs únicas com Fisher-Yates
     for (int i = 0; i < qtd_inst; i++) {
         ucs[i] = 100000 + i;
     }
@@ -113,35 +101,32 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    fprintf(arq, "# Arquivo de dados ficticios gerado automaticamente para testes de AED I\n");
-    fprintf(arq, "# Formato: INST;UC;TIPO;TITULAR | EQUIPE;TIPO;NOME | CHAMADO;UC;TIPO | DESPACHAR | ENCERRAR;EQUIPE | CANCELAR;UC\n\n");
+    fprintf(arq, "# Arquivo de dados ficticios para testes da Central de Despacho\n\n");
 
-    // 1. Gera instalações fictícias
     for (int i = 0; i < qtd_inst; i++) {
         unsigned int sorteio = proximo_rand() % 100;
         int tipo;
         const char *base_nome;
 
         if (sorteio < 60) {
-            tipo = 0; // Residencial (60%)
+            tipo = 0;
             base_nome = NOMES_RESIDENCIAIS[proximo_rand() % 8];
         } else if (sorteio < 82) {
-            tipo = 1; // Comercial (22%)
+            tipo = 1;
             base_nome = NOMES_COMERCIAIS[proximo_rand() % 6];
         } else if (sorteio < 92) {
-            tipo = 2; // Industrial (10%)
+            tipo = 2;
             base_nome = NOMES_INDUSTRIAIS[proximo_rand() % 4];
         } else {
-            tipo = 3; // Serviço essencial (8%)
+            tipo = 3;
             base_nome = NOMES_ESSENCIAIS[proximo_rand() % 5];
         }
 
         fprintf(arq, "INST;%d;%d;%s %d\n", ucs[i], tipo, base_nome, i + 1);
     }
 
-    fprintf(arq, "\n# Equipes de campo ficticias\n");
+    fprintf(arq, "\n");
     for (int e = 1; e <= qtd_equipes; e++) {
-        // Aproximadamente 1/3 Linha Viva (0) e 2/3 Rede (1)
         int tipo_eq;
         if (e % 3 == 1) {
             tipo_eq = 0;
@@ -151,48 +136,43 @@ int main(int argc, char *argv[]) {
         fprintf(arq, "EQUIPE;%d;Equipe %02d\n", tipo_eq, e);
     }
 
-    fprintf(arq, "\n# Simulacao de chamados e operacoes durante o temporal\n");
+    fprintf(arq, "\n");
     int limite_amostra;
     if (qtd_chamados < qtd_inst) {
         limite_amostra = qtd_chamados;
     } else {
         limite_amostra = qtd_inst;
     }
+
     for (int c = 0; c < limite_amostra; c++) {
         int uc_escolhida = ucs[c];
         int tipo_ch = (int)(proximo_rand() % 4);
         fprintf(arq, "CHAMADO;%d;%d\n", uc_escolhida, tipo_ch);
 
-        // A cada 10 chamados, simula uma tentativa de ligação duplicada do mesmo cliente
         if (c % 10 == 3) {
             fprintf(arq, "CHAMADO;%d;%d\n", uc_escolhida, tipo_ch);
         }
-
-        // Cancela alguns chamados antes do despacho para povoar o histórico com cancelados
         if (c % 12 == 5) {
             fprintf(arq, "CANCELAR;%d\n", uc_escolhida);
         }
     }
 
-    // Despacha uma rodada inicial de equipes, encerra algumas e despacha novamente
     int rodadas_despacho;
     if (qtd_equipes < limite_amostra) {
         rodadas_despacho = qtd_equipes;
     } else {
         rodadas_despacho = limite_amostra;
     }
+
     for (int d = 0; d < rodadas_despacho; d++) {
         fprintf(arq, "DESPACHAR\n");
     }
-
     for (int e = 1; e <= qtd_equipes; e += 2) {
         fprintf(arq, "ENCERRAR;Equipe %02d\n", e);
     }
-
     for (int d = 0; d < rodadas_despacho / 2; d++) {
         fprintf(arq, "DESPACHAR\n");
     }
-
     for (int e = 2; e <= qtd_equipes; e += 2) {
         fprintf(arq, "ENCERRAR;Equipe %02d\n", e);
     }

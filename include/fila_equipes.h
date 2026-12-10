@@ -4,16 +4,14 @@
 #include "entidades.h"
 #include "historico.h"
 
-// Nó da fila/lista de equipes: guarda o ponteiro para a Equipe (alocada uma única vez).
-// Quando a equipe sai para campo, 'nodo_chamado' guarda o NodoChamado* em atendimento
-// para que o mesmo nó do chamado seja movido ao Histórico no encerramento (zero malloc/free).
+// Nó encadeado reaproveitado entre a Fila FIFO de disponíveis e a Lista de atendimento
 typedef struct NodoEquipe {
     Equipe *equipe;
     NodoChamado *nodo_chamado;
     struct NodoEquipe *prox;
 } NodoEquipe;
 
-// Fila FIFO encadeada: controla início, fim e quantidade de equipes disponíveis
+// Fila FIFO encadeada de equipes disponíveis
 typedef struct {
     NodoEquipe *inicio;
     NodoEquipe *fim;

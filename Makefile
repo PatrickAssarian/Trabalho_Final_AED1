@@ -1,8 +1,6 @@
-# Compilador e flags exigidas pelo enunciado (-Wall -Wextra sem erros)
 CC = gcc
 CFLAGS = -Wall -Wextra -g -Iinclude
 
-# Código-fonte dos módulos da Central de Despacho
 SRCS_CENTRAL = src/main.c \
                src/entidades.c \
                src/instalacoes.c \
@@ -32,4 +30,4 @@ $(TARGET_GERADOR): src/gerador.c
 	$(CC) $(CFLAGS) src/gerador.c -o $(TARGET_GERADOR)
 
 clean:
-	rm -f $(TARGET_CENTRAL) $(TARGET_CENTRAL).exe $(TARGET_GERADOR) $(TARGET_GERADOR).exe *.o dados_ficticios.txt
+	rm -f $(TARGET_CENTRAL) $(TARGET_CENTRAL).exe $(TARGET_GERADOR) $(TARGET_GERADOR).exe *.o

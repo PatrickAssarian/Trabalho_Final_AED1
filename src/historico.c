@@ -4,14 +4,14 @@
 #include <ctype.h>
 #include "historico.h"
 
+// Inicializa o histórico vazio
 void historico_iniciar(Historico *hist) {
     hist->inicio = NULL;
     hist->fim = NULL;
     hist->quantidade = 0;
 }
 
-// Aloca o Chamado e seu NodoChamado UMA ÚNICA VEZ na abertura do chamado.
-// Esse mesmo nó passará pela Central (Heap), pelo atendimento e depois entrará aqui no Histórico.
+// Aloca uma única vez o Chamado e seu NodoChamado na abertura
 NodoChamado *criar_nodo_chamado(int uc, TipoChamado tipo, int urgencia, long ordem_chegada) {
     Chamado *ch = malloc(sizeof(Chamado));
     if (ch == NULL) {
@@ -22,7 +22,7 @@ NodoChamado *criar_nodo_chamado(int uc, TipoChamado tipo, int urgencia, long ord
     ch->tipo = tipo;
     ch->urgencia = urgencia;
     ch->ordem_chegada = ordem_chegada;
-    ch->nome_equipe[0] = '\0'; // Vazio até ser despachado
+    ch->nome_equipe[0] = '\0';
     ch->status = CHAMADO_ABERTO;
 
     NodoChamado *nodo = malloc(sizeof(NodoChamado));
@@ -37,7 +37,7 @@ NodoChamado *criar_nodo_chamado(int uc, TipoChamado tipo, int urgencia, long ord
     return nodo;
 }
 
-// Insere no fim da lista duplamente encadeada em O(1), reaproveitando o mesmo nó (zero malloc)
+// Insere um nó já alocado no fim da Lista Duplamente Encadeada em O(1)
 void historico_inserir_nodo(Historico *hist, NodoChamado *nodo) {
     if (hist == NULL || nodo == NULL) {
         return;
@@ -57,6 +57,7 @@ void historico_inserir_nodo(Historico *hist, NodoChamado *nodo) {
     hist->quantidade++;
 }
 
+// Libera todos os nós e chamados armazenados no histórico
 void historico_liberar(Historico *hist) {
     if (hist == NULL) {
         return;
@@ -75,6 +76,7 @@ void historico_liberar(Historico *hist) {
     hist->quantidade = 0;
 }
 
+// Exibe uma linha de resumo de um chamado
 void exibir_chamado_resumo(const Chamado *ch) {
     if (ch == NULL) {
         return;
@@ -94,7 +96,7 @@ void exibir_chamado_resumo(const Chamado *ch) {
            equipe);
 }
 
-// Navegação página a página (5 chamados por página) usando os ponteiros prox e ant em O(1) por passo
+// Navega pelo histórico em páginas de 5 chamados avançando (prox) e voltando (ant)
 void historico_navegar(const Historico *hist) {
     if (hist == NULL || hist->inicio == NULL) {
         printf("\n[Historico] Nenhum chamado encerrado ou cancelado no historico ainda.\n");
@@ -110,7 +112,6 @@ void historico_navegar(const Historico *hist) {
         printf("\n==================== HISTORICO DE CHAMADOS (Pagina %d de %d | Total: %d) ====================\n",
                pagina_atual, total_paginas, hist->quantidade);
 
-        // Exibe até 5 chamados a partir do inicio_pagina (ou menos, na última página)
         NodoChamado *cursor = inicio_pagina;
         int exibidos = 0;
         while (cursor != NULL && exibidos < TAMANHO_PAGINA_HISTORICO) {
@@ -130,7 +131,6 @@ void historico_navegar(const Historico *hist) {
         if (opcao == 'S' || opcao == '0') {
             break;
         } else if (opcao == 'P') {
-            // Avança 5 posições usando o ponteiro 'prox'
             if (cursor != NULL) {
                 inicio_pagina = cursor;
                 pagina_atual++;
@@ -138,7 +138,6 @@ void historico_navegar(const Historico *hist) {
                 printf("  -> Voce ja esta na ultima pagina.\n");
             }
         } else if (opcao == 'A') {
-            // Volta 5 posições usando o ponteiro 'ant' da lista duplamente encadeada!
             if (inicio_pagina->ant != NULL) {
                 int passos = 0;
                 while (inicio_pagina->ant != NULL && passos < TAMANHO_PAGINA_HISTORICO) {
@@ -155,6 +154,7 @@ void historico_navegar(const Historico *hist) {
     }
 }
 
+// Consulta estratégica 1: chamados concluídos por uma equipe
 int historico_consultar_por_equipe(const Historico *hist, const char *nome_equipe) {
     if (hist == NULL || nome_equipe == NULL) {
         return 0;
@@ -177,6 +177,7 @@ int historico_consultar_por_equipe(const Historico *hist, const char *nome_equip
     return encontrados;
 }
 
+// Consulta estratégica 2: chamados de uma instalação (UC)
 int historico_consultar_por_uc(const Historico *hist, int uc) {
     if (hist == NULL) {
         return 0;
@@ -198,6 +199,7 @@ int historico_consultar_por_uc(const Historico *hist, int uc) {
     return encontrados;
 }
 
+// Consulta estratégica 3: chamados cancelados
 int historico_consultar_cancelados(const Historico *hist) {
     if (hist == NULL) {
         return 0;
@@ -219,6 +221,7 @@ int historico_consultar_cancelados(const Historico *hist) {
     return encontrados;
 }
 
+// Consulta estratégica 4: chamados por tipo
 int historico_consultar_por_tipo(const Historico *hist, TipoChamado tipo) {
     if (hist == NULL) {
         return 0;

@@ -3,8 +3,7 @@
 #include <string.h>
 #include "instalacoes.h"
 
-// -------------------- Funções internas de balanceamento AVL --------------------
-
+// Retorna a altura armazenada no nó (0 se NULL)
 static int altura_no(const NodoAVL *no) {
     if (no != NULL) {
         return no->altura;
@@ -13,6 +12,7 @@ static int altura_no(const NodoAVL *no) {
     }
 }
 
+// Retorna o maior entre dois inteiros
 static int maior_int(int a, int b) {
     if (a > b) {
         return a;
@@ -21,13 +21,14 @@ static int maior_int(int a, int b) {
     }
 }
 
+// Recalcula a altura do nó a partir dos filhos em O(1)
 static void atualizar_altura(NodoAVL *no) {
     if (no != NULL) {
         no->altura = 1 + maior_int(altura_no(no->esq), altura_no(no->dir));
     }
 }
 
-// Fator de Balanceamento (FB) conforme slides da disciplina: altura(esq) - altura(dir)
+// Calcula o Fator de Balanceamento: altura(esq) - altura(dir)
 static int fator_balanceamento(const NodoAVL *no) {
     if (no == NULL) {
         return 0;
@@ -35,7 +36,7 @@ static int fator_balanceamento(const NodoAVL *no) {
     return altura_no(no->esq) - altura_no(no->dir);
 }
 
-// Rotação simples à direita (caso Linha Reta Esquerda-Esquerda / LL)
+// Rotação simples à direita
 static NodoAVL *rotacao_direita(NodoAVL *p) {
     NodoAVL *q = p->esq;
     p->esq = q->dir;
@@ -46,7 +47,7 @@ static NodoAVL *rotacao_direita(NodoAVL *p) {
     return q;
 }
 
-// Rotação simples à esquerda (caso Linha Reta Direita-Direita / RR)
+// Rotação simples à esquerda
 static NodoAVL *rotacao_esquerda(NodoAVL *p) {
     NodoAVL *q = p->dir;
     p->dir = q->esq;
@@ -57,7 +58,7 @@ static NodoAVL *rotacao_esquerda(NodoAVL *p) {
     return q;
 }
 
-// Verifica o FB do nó e aplica rotação simples ou dupla se |FB| > 1
+// Rebalanceia o nó aplicando rotação simples ou dupla quando |FB| > 1
 static NodoAVL *rebalancear(NodoAVL *no) {
     if (no == NULL) {
         return NULL;
@@ -66,19 +67,15 @@ static NodoAVL *rebalancear(NodoAVL *no) {
     atualizar_altura(no);
     int fb = fator_balanceamento(no);
 
-    // Desbalanceado para a esquerda (FB == +2)
     if (fb > 1) {
         if (fator_balanceamento(no->esq) < 0) {
-            // Caso Joelho Esquerda-Direita (LR): rotação dupla
             no->esq = rotacao_esquerda(no->esq);
         }
         return rotacao_direita(no);
     }
 
-    // Desbalanceado para a direita (FB == -2)
     if (fb < -1) {
         if (fator_balanceamento(no->dir) > 0) {
-            // Caso Joelho Direita-Esquerda (RL): rotação dupla
             no->dir = rotacao_direita(no->dir);
         }
         return rotacao_esquerda(no);
@@ -87,6 +84,7 @@ static NodoAVL *rebalancear(NodoAVL *no) {
     return no;
 }
 
+// Aloca uma única vez a Instalacao e o NodoAVL correspondente
 static NodoAVL *criar_no_avl(int uc, const char *titular, TipoInstalacao tipo) {
     Instalacao *inst = malloc(sizeof(Instalacao));
     if (inst == NULL) {
@@ -112,6 +110,7 @@ static NodoAVL *criar_no_avl(int uc, const char *titular, TipoInstalacao tipo) {
     return no;
 }
 
+// Insere recursivamente pela chave UC e rebalanceia na subida
 static NodoAVL *inserir_avl_rec(NodoAVL *raiz, int uc, const char *titular, TipoInstalacao tipo, int *resultado) {
     if (raiz == NULL) {
         NodoAVL *novo = criar_no_avl(uc, titular, tipo);
@@ -128,7 +127,6 @@ static NodoAVL *inserir_avl_rec(NodoAVL *raiz, int uc, const char *titular, Tipo
     } else if (uc > raiz->inst->uc) {
         raiz->dir = inserir_avl_rec(raiz->dir, uc, titular, tipo, resultado);
     } else {
-        // Regra do enunciado: não pode haver duas instalações com a mesma UC
         *resultado = 0;
         return raiz;
     }
@@ -136,6 +134,7 @@ static NodoAVL *inserir_avl_rec(NodoAVL *raiz, int uc, const char *titular, Tipo
     return rebalancear(raiz);
 }
 
+// Localiza o nó de menor chave na subárvore
 static NodoAVL *menor_no(NodoAVL *no) {
     NodoAVL *atual = no;
     while (atual != NULL && atual->esq != NULL) {
@@ -144,8 +143,7 @@ static NodoAVL *menor_no(NodoAVL *no) {
     return atual;
 }
 
-// Remove apenas o NodoAVL do menor elemento da subárvore sem dar free na Instalacao*,
-// pois o ponteiro dessa Instalacao* foi movido para o nó superior (zero cópia de struct!).
+// Remove o nó do sucessor em-ordem sem liberar sua Instalacao* (cujo ponteiro foi promovido)
 static NodoAVL *extrair_menor_no_casca(NodoAVL *raiz) {
     if (raiz == NULL) {
         return NULL;
@@ -159,6 +157,7 @@ static NodoAVL *extrair_menor_no_casca(NodoAVL *raiz) {
     return rebalancear(raiz);
 }
 
+// Remove uma instalação pela UC mantendo o balanceamento AVL
 static NodoAVL *remover_avl_rec(NodoAVL *raiz, int uc, int *resultado) {
     if (raiz == NULL) {
         *resultado = 0;
@@ -170,7 +169,6 @@ static NodoAVL *remover_avl_rec(NodoAVL *raiz, int uc, int *resultado) {
     } else if (uc > raiz->inst->uc) {
         raiz->dir = remover_avl_rec(raiz->dir, uc, resultado);
     } else {
-        // Encontrou a UC! Verifica se há chamado ativo (Sem energia)
         if (raiz->inst->status == INST_SEM_ENERGIA) {
             *resultado = -1;
             return raiz;
@@ -178,7 +176,6 @@ static NodoAVL *remover_avl_rec(NodoAVL *raiz, int uc, int *resultado) {
 
         *resultado = 1;
 
-        // Caso 1: folha ou apenas 1 filho
         if (raiz->esq == NULL || raiz->dir == NULL) {
             NodoAVL *substituto;
             if (raiz->esq != NULL) {
@@ -191,16 +188,16 @@ static NodoAVL *remover_avl_rec(NodoAVL *raiz, int uc, int *resultado) {
             return substituto;
         }
 
-        // Caso 2: dois filhos -> promove apenas o PONTEIRO da Instalacao do sucessor em-ordem
         NodoAVL *sucessor = menor_no(raiz->dir);
         free(raiz->inst);
-        raiz->inst = sucessor->inst; // Muda apenas o ponteiro, nunca copia a struct Instalacao!
+        raiz->inst = sucessor->inst;
         raiz->dir = extrair_menor_no_casca(raiz->dir);
     }
 
     return rebalancear(raiz);
 }
 
+// Libera recursivamente todos os nós e instalações em pós-ordem
 static void liberar_avl_rec(NodoAVL *raiz) {
     if (raiz == NULL) {
         return;
@@ -211,8 +208,7 @@ static void liberar_avl_rec(NodoAVL *raiz) {
     free(raiz);
 }
 
-// -------------------- Interface pública do TAD Instalações --------------------
-
+// Inicializa o registro de instalações vazio
 void instalacoes_iniciar(RegistroInstalacoes *reg) {
     if (reg != NULL) {
         reg->raiz = NULL;
@@ -220,6 +216,7 @@ void instalacoes_iniciar(RegistroInstalacoes *reg) {
     }
 }
 
+// Libera toda a memória do registro de instalações
 void instalacoes_liberar(RegistroInstalacoes *reg) {
     if (reg != NULL) {
         liberar_avl_rec(reg->raiz);
@@ -228,6 +225,7 @@ void instalacoes_liberar(RegistroInstalacoes *reg) {
     }
 }
 
+// Cadastra uma nova instalação (1 = sucesso, 0 = UC duplicada, -1 = erro)
 int instalacoes_cadastrar(RegistroInstalacoes *reg, int uc, const char *titular, TipoInstalacao tipo) {
     if (reg == NULL || titular == NULL || uc <= 0) {
         return -1;
@@ -240,7 +238,7 @@ int instalacoes_cadastrar(RegistroInstalacoes *reg, int uc, const char *titular,
     return resultado;
 }
 
-// Busca iterativa em O(log n): rápida e sem gasto de pilha de recursão mesmo com milhões de UCs
+// Busca iterativa de instalação pela UC em O(log n)
 Instalacao *instalacoes_buscar(const RegistroInstalacoes *reg, int uc) {
     if (reg == NULL) {
         return NULL;
@@ -258,6 +256,7 @@ Instalacao *instalacoes_buscar(const RegistroInstalacoes *reg, int uc) {
     return NULL;
 }
 
+// Atualiza titular e tipo de uma instalação existente
 int instalacoes_atualizar(RegistroInstalacoes *reg, int uc, const char *novo_titular, TipoInstalacao novo_tipo) {
     Instalacao *inst = instalacoes_buscar(reg, uc);
     if (inst == NULL) {
@@ -271,6 +270,7 @@ int instalacoes_atualizar(RegistroInstalacoes *reg, int uc, const char *novo_tit
     return 1;
 }
 
+// Remove uma instalação pela UC (bloqueia se estiver sem energia)
 int instalacoes_remover(RegistroInstalacoes *reg, int uc) {
     if (reg == NULL) {
         return 0;
@@ -283,6 +283,7 @@ int instalacoes_remover(RegistroInstalacoes *reg, int uc) {
     return resultado;
 }
 
+// Imprime os dados de uma instalação
 void exibir_instalacao(const Instalacao *inst) {
     if (inst == NULL) {
         return;
@@ -306,6 +307,7 @@ static void listar_sem_energia_rec(const NodoAVL *no, int *cont) {
     listar_sem_energia_rec(no->dir, cont);
 }
 
+// Lista em ordem crescente de UC todas as instalações sem energia
 int instalacoes_listar_sem_energia(const RegistroInstalacoes *reg) {
     if (reg == NULL) {
         return 0;
@@ -334,6 +336,7 @@ static int contar_sem_energia_rec(const NodoAVL *no) {
     return atual + contar_sem_energia_rec(no->esq) + contar_sem_energia_rec(no->dir);
 }
 
+// Conta quantas instalações estão sem energia
 int instalacoes_contar_sem_energia(const RegistroInstalacoes *reg) {
     if (reg == NULL) {
         return 0;
@@ -353,6 +356,7 @@ static void listar_por_tipo_rec(const NodoAVL *no, TipoInstalacao tipo, int *con
     listar_por_tipo_rec(no->dir, tipo, cont);
 }
 
+// Lista instalações filtradas por tipo
 int instalacoes_listar_por_tipo(const RegistroInstalacoes *reg, TipoInstalacao tipo) {
     if (reg == NULL) {
         return 0;
@@ -368,6 +372,7 @@ int instalacoes_listar_por_tipo(const RegistroInstalacoes *reg, TipoInstalacao t
     return cont;
 }
 
+// Retorna a altura atual da Árvore AVL
 int instalacoes_altura(const RegistroInstalacoes *reg) {
     if (reg != NULL) {
         return altura_no(reg->raiz);

@@ -3,14 +3,14 @@
 #include <string.h>
 #include "fila_equipes.h"
 
-// Inicia a fila de equipes vazia
+// Inicializa a fila vazia
 void fila_iniciar(FilaEquipes *fila) {
     fila->inicio = NULL;
     fila->fim = NULL;
     fila->quantidade = 0;
 }
 
-// Retorna 1 se a fila estiver vazia ou 0 se tiver equipe
+// Verifica se a fila está vazia
 int fila_vazia(const FilaEquipes *fila) {
     if (fila == NULL || fila->quantidade == 0) {
         return 1;
@@ -18,7 +18,7 @@ int fila_vazia(const FilaEquipes *fila) {
     return 0;
 }
 
-// Aloca 1 Equipe e 1 NodoEquipe uma única vez no cadastro
+// Aloca uma única vez a Equipe e seu NodoEquipe
 NodoEquipe *criar_nodo_equipe(const char *nome, TipoEquipe tipo) {
     Equipe *eq = malloc(sizeof(Equipe));
     if (eq == NULL) {
@@ -43,7 +43,7 @@ NodoEquipe *criar_nodo_equipe(const char *nome, TipoEquipe tipo) {
     return nodo;
 }
 
-// Coloca um nó já existente no FIM da fila em O(1) (reaproveitamento de nó)
+// Insere um nó já alocado no fim da fila em O(1)
 void fila_enqueue_nodo(FilaEquipes *fila, NodoEquipe *nodo) {
     if (fila == NULL || nodo == NULL) {
         return;
@@ -61,7 +61,7 @@ void fila_enqueue_nodo(FilaEquipes *fila, NodoEquipe *nodo) {
     fila->quantidade++;
 }
 
-// Tira o nó da FRENTE da fila em O(1) e o devolve sem free (reaproveitamento de nó)
+// Remove e retorna o nó do início da fila em O(1) sem liberá-lo
 NodoEquipe *fila_dequeue_nodo(FilaEquipes *fila) {
     if (fila_vazia(fila)) {
         return NULL;
@@ -80,6 +80,7 @@ NodoEquipe *fila_dequeue_nodo(FilaEquipes *fila) {
     return removido;
 }
 
+// Libera todos os nós e equipes presentes na fila
 void fila_liberar(FilaEquipes *fila) {
     if (fila == NULL) {
         return;
